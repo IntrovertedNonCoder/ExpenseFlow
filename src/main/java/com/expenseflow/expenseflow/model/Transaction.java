@@ -3,13 +3,25 @@ package com.expenseflow.expenseflow.model;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "transactions")
 public class Transaction {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
     private String title;
+
     private BigDecimal amount;
+
     private String category;
+
+    @Enumerated(EnumType.STRING)
     private TransactionType type;
+
     private LocalDate date;
 
     public Transaction() {
