@@ -32,14 +32,21 @@ public class TransactionController {
             @RequestParam(defaultValue = "date") String sortBy,
             @RequestParam(defaultValue = "desc") String direction,
             @RequestParam(required = false) TransactionType type,
-            @RequestParam(required = false) String category,
+            @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) LocalDate startDate,
             @RequestParam(required = false) LocalDate endDate,
             @RequestParam(required = false) String keyword) {
 
         return service.getTransactions(
-                page, size, sortBy, direction,
-                type, category, startDate, endDate, keyword
+                page,
+                size,
+                sortBy,
+                direction,
+                type,
+                categoryId,
+                startDate,
+                endDate,
+                keyword
         );
     }
 
@@ -50,7 +57,7 @@ public class TransactionController {
 
     @PostMapping
     public ResponseEntity<TransactionResponse> addTransaction(@Valid @RequestBody TransactionRequest request) {
-        TransactionResponse response =service.addTransaction(request);
+        TransactionResponse response = service.addTransaction(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 

@@ -17,7 +17,9 @@ public class Transaction {
 
     private BigDecimal amount;
 
-    private String category;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id", nullable = false)
+    private Category category;
 
     @Enumerated(EnumType.STRING)
     private TransactionType type;
@@ -31,7 +33,7 @@ public class Transaction {
     public Transaction() {
     }
 
-    public Transaction(Long id, String title, BigDecimal amount, String category, TransactionType type, LocalDate date) {
+    public Transaction(Long id, String title, BigDecimal amount, Category category, TransactionType type, LocalDate date) {
         this.id = id;
         this.title = title;
         this.amount = amount;
@@ -64,11 +66,11 @@ public class Transaction {
         this.amount = amount;
     }
 
-    public String getCategory() {
+    public Category getCategory() {
         return category;
     }
 
-    public void setCategory(String category) {
+    public void setCategory(Category category) {
         this.category = category;
     }
 

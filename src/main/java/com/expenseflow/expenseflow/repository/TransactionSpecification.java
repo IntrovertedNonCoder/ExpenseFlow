@@ -18,9 +18,9 @@ public class TransactionSpecification {
                 criteriaBuilder.equal(root.get("type"), type);
     }
 
-    public static Specification<Transaction> hasCategory(String category) {
+    public static Specification<Transaction> hasCategoryId(Long categoryId) {
         return (root, query, criteriaBuilder) ->
-                criteriaBuilder.equal(root.get("category"), category);
+                criteriaBuilder.equal(root.get("category").get("id"), categoryId);
     }
 
     public static Specification<Transaction> hasDateAfter(LocalDate date) {
@@ -37,7 +37,6 @@ public class TransactionSpecification {
         return (root, query, criteriaBuilder) ->
                 criteriaBuilder.like(
                     criteriaBuilder.lower(root.get("title")),
-                    "%" + keyword.toLowerCase() + "%"
-                );
+                    "%" + keyword.toLowerCase() + "%");
     }
 }

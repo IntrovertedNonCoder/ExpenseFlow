@@ -22,8 +22,8 @@ public record TransactionRequest(
     @DecimalMax(value = "1000000" ,message = "Amount should be less than 1000000")
     BigDecimal amount,
 
-    @NotBlank(message = "Category cannot be empty")
-    String category,
+    @NotNull(message = "Category ID is required")
+    Long categoryId,
 
     @NotNull(message = "Transaction type is required")
     TransactionType type,

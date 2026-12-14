@@ -57,6 +57,14 @@ public class GlobalExceptionHandler {
                 ));
     }
 
+    @ExceptionHandler(CategoryInUseException.class)
+    public ResponseEntity<Map<String, String>> handleCategoryInUse(
+            CategoryInUseException ex) {
+
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", ex.getMessage()));
+    }
+    
     @ExceptionHandler(CategoryAlreadyExistsException.class)
     public ResponseEntity<Map<String, Object>> handleCategoryAlreadyExists(
             CategoryAlreadyExistsException ex) {

@@ -19,4 +19,6 @@ public interface TransactionRepository extends
     boolean existsByIdAndUserId(Long id, Long userId);
 
     void deleteByIdAndUserId(Long id, Long userId);
+
+    boolean existsByCategoryIdAndUserId(Long categoryId, Long userId);
 }
