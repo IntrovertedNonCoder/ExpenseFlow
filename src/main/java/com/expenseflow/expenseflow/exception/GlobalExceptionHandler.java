@@ -57,6 +57,14 @@ public class GlobalExceptionHandler {
                 ));
     }
 
+    @ExceptionHandler(BudgetAlreadyExistsException.class)
+    public ResponseEntity<Map<String, String>> handleBudgetAlreadyExists(
+            BudgetAlreadyExistsException ex) {
+
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", ex.getMessage()));
+    }
+    
     @ExceptionHandler(CategoryInUseException.class)
     public ResponseEntity<Map<String, String>> handleCategoryInUse(
             CategoryInUseException ex) {
@@ -64,7 +72,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("error", ex.getMessage()));
     }
-    
+
     @ExceptionHandler(CategoryAlreadyExistsException.class)
     public ResponseEntity<Map<String, Object>> handleCategoryAlreadyExists(
             CategoryAlreadyExistsException ex) {

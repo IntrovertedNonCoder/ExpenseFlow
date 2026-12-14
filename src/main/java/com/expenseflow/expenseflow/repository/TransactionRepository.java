@@ -1,12 +1,17 @@
 package com.expenseflow.expenseflow.repository;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.expenseflow.expenseflow.model.Transaction;
+import com.expenseflow.expenseflow.model.TransactionType;
 
 public interface TransactionRepository extends
         JpaRepository<Transaction, Long>,
@@ -21,4 +26,20 @@ public interface TransactionRepository extends
     void deleteByIdAndUserId(Long id, Long userId);
 
     boolean existsByCategoryIdAndUserId(Long categoryId, Long userId);
+
+    @Query("""
+        SELECT COALESCE(SUM(t.amount), 0)
+        FROM Transaction t
+        WHERE t.user.id = :userId
+        AND t.category.id = :categoryId
+        AND t.type = :type
+        AND t.date >= :startDate
+        AND t.date < :endDate
+        """)
+    BigDecimal calculateCategorySpending(
+            @Param("userId") Long userId,
+            @Param("categoryId") Long categoryId,
+            @Param("type") TransactionType type,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
 }
