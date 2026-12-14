@@ -45,6 +45,17 @@ public class GlobalExceptionHandler {
                 ));
     }
 
+    @ExceptionHandler(EmailAlreadyExistsException.class)
+    public ResponseEntity<Map<String, Object>> handleEmailAlreadyExists(
+            EmailAlreadyExistsException ex) {
+
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of(
+                    "status", 409,
+                    "error", "Conflict",
+                    "message", ex.getMessage()
+                ));
+    }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGeneralException(
@@ -62,10 +73,10 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleBadRequest(
             IllegalArgumentException ex) {
 
-        return ResponseEntity.status(HttpStatus.CONFLICT)
+        return ResponseEntity.badRequest()
                 .body(Map.of(
-                    "status", 409,
-                    "error", "Conflict",
+                    "status", 400,
+                    "error", "Bad Request",
                     "message", ex.getMessage()
                 ));
     }

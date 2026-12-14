@@ -1,16 +1,25 @@
 
 package com.expenseflow.expenseflow.service;
 
+import java.time.LocalDate;
 import java.util.List;
 
-import org.springframework.security.core.userdetails.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 import com.expenseflow.expenseflow.dto.TransactionRequest;
 import com.expenseflow.expenseflow.dto.TransactionResponse;
 import com.expenseflow.expenseflow.exception.ResourceNotFoundException;
 import com.expenseflow.expenseflow.model.Transaction;
+import com.expenseflow.expenseflow.model.TransactionType;
 import com.expenseflow.expenseflow.repository.TransactionRepository;
+import com.expenseflow.expenseflow.repository.TransactionSpecification;
+
+
 
 @Service
 public class TransactionService {
@@ -92,5 +101,77 @@ public class TransactionService {
         }
 
         repository.deleteByIdAndUserId(id, userId);
+    }
+
+        public Page<TransactionResponse> getTransactions(
+            int page,
+            int size,
+            String sortBy,
+            String direction,
+            TransactionType type,
+            String category,
+            LocalDate startDate,
+            LocalDate endDate,
+            String keyword) {
+
+                if (page < 0) {
+                    throw new IllegalArgumentException("Page cannot be negative");
+                }
+                if (size < 1 || size > 100) {
+                    throw new IllegalArgumentException(
+                        "Page size must be between 1 and 100");
+                }
+                List<String> allowedSortFields = List.of(
+                    "id", "title", "amount", "category", "type", "date");
+
+                if (!allowedSortFields.contains(sortBy)) {
+                    throw new IllegalArgumentException("Invalid sort field");
+                }
+                if (!direction.equalsIgnoreCase("asc")
+                        && !direction.equalsIgnoreCase("desc")) {
+                    throw new IllegalArgumentException("Invalid sort direction");
+                }
+                if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
+                    throw new IllegalArgumentException("Start date cannot be after end date");
+                }
+                
+        Long userId = currentUserService.getCurrentUserId();
+
+        Specification<Transaction> spec =
+                TransactionSpecification.hasUserId(userId);
+
+        if (type != null) {
+            spec = spec.and((root, query, cb) ->
+                    cb.equal(root.get("type"), type));
+        }
+
+        if (category != null && !category.isBlank()) {
+            spec = spec.and(
+                    TransactionSpecification.hasCategory(category));
+        }
+
+        if (startDate != null) {
+            spec = spec.and(
+                    TransactionSpecification.hasDateAfter(startDate));
+        }
+
+        if (endDate != null) {
+            spec = spec.and(
+                    TransactionSpecification.hasDateBefore(endDate));
+        }
+
+        if (keyword != null && !keyword.isBlank()) {
+            spec = spec.and(
+                    TransactionSpecification.titleContains(keyword));
+        }
+
+        Sort sort = direction.equalsIgnoreCase("desc")
+                ? Sort.by(sortBy).descending()
+                : Sort.by(sortBy).ascending();
+
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        return repository.findAll(spec, pageable)
+                .map(this::toResponse);
     }
 }

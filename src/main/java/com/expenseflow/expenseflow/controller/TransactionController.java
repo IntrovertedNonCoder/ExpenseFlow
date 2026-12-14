@@ -1,14 +1,16 @@
 
 package com.expenseflow.expenseflow.controller;
 
-import java.util.List;
+import java.time.LocalDate;
 
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import com.expenseflow.expenseflow.dto.TransactionRequest;
 import com.expenseflow.expenseflow.dto.TransactionResponse;
+import com.expenseflow.expenseflow.model.TransactionType;
 import com.expenseflow.expenseflow.service.TransactionService;
 
 import jakarta.validation.Valid;
@@ -24,8 +26,21 @@ public class TransactionController {
     }
 
     @GetMapping
-    public List<TransactionResponse> getAllTransactions() {
-        return service.getAllTransactions();
+    public Page<TransactionResponse> getAllTransactions(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "date") String sortBy,
+            @RequestParam(defaultValue = "desc") String direction,
+            @RequestParam(required = false) TransactionType type,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) LocalDate startDate,
+            @RequestParam(required = false) LocalDate endDate,
+            @RequestParam(required = false) String keyword) {
+
+        return service.getTransactions(
+                page, size, sortBy, direction,
+                type, category, startDate, endDate, keyword
+        );
     }
 
     @GetMapping("/{id}")

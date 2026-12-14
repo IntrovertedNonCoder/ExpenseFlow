@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import com.expenseflow.expenseflow.dto.AuthResponse;
 import com.expenseflow.expenseflow.dto.LoginRequest;
 import com.expenseflow.expenseflow.dto.RegisterRequest;
+import com.expenseflow.expenseflow.exception.EmailAlreadyExistsException;
 import com.expenseflow.expenseflow.model.User;
 import com.expenseflow.expenseflow.repository.UserRepository;
 
@@ -29,9 +30,7 @@ public class AuthService {
     public AuthResponse register(RegisterRequest request) {
 
         if (userRepository.existsByEmail(request.email())) {
-            throw new IllegalArgumentException(
-                "Email is already registered"
-            );
+            throw new EmailAlreadyExistsException("Email is already registered");
         }
 
         User user = new User();
