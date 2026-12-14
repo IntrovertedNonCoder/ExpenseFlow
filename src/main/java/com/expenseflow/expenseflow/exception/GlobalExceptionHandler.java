@@ -57,6 +57,17 @@ public class GlobalExceptionHandler {
                 ));
     }
 
+    @ExceptionHandler(CategoryAlreadyExistsException.class)
+    public ResponseEntity<Map<String, Object>> handleCategoryAlreadyExists(
+            CategoryAlreadyExistsException ex) {
+
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of(
+                    "status", 409,
+                    "error", "Conflict",
+                    "message", ex.getMessage()
+                ));
+    }
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGeneralException(
             Exception ex) {

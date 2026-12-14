@@ -1,4 +1,3 @@
-
 package com.expenseflow.expenseflow.service;
 
 import java.time.LocalDate;
@@ -18,8 +17,6 @@ import com.expenseflow.expenseflow.model.Transaction;
 import com.expenseflow.expenseflow.model.TransactionType;
 import com.expenseflow.expenseflow.repository.TransactionRepository;
 import com.expenseflow.expenseflow.repository.TransactionSpecification;
-
-
 
 @Service
 public class TransactionService {
@@ -103,75 +100,75 @@ public class TransactionService {
         repository.deleteByIdAndUserId(id, userId);
     }
 
-        public Page<TransactionResponse> getTransactions(
-            int page,
-            int size,
-            String sortBy,
-            String direction,
-            TransactionType type,
-            String category,
-            LocalDate startDate,
-            LocalDate endDate,
-            String keyword) {
+    public Page<TransactionResponse> getTransactions(
+        int page,
+        int size,
+        String sortBy,
+        String direction,
+        TransactionType type,
+        String category,
+        LocalDate startDate,
+        LocalDate endDate,
+        String keyword) {
 
-                if (page < 0) {
-                    throw new IllegalArgumentException("Page cannot be negative");
-                }
-                if (size < 1 || size > 100) {
-                    throw new IllegalArgumentException(
-                        "Page size must be between 1 and 100");
-                }
-                List<String> allowedSortFields = List.of(
-                    "id", "title", "amount", "category", "type", "date");
+    if (page < 0) {
+        throw new IllegalArgumentException("Page cannot be negative");
+    }
+    if (size < 1 || size > 100) {
+        throw new IllegalArgumentException(
+            "Page size must be between 1 and 100");
+    }
+    List<String> allowedSortFields = List.of(
+        "id", "title", "amount", "category", "type", "date");
 
-                if (!allowedSortFields.contains(sortBy)) {
-                    throw new IllegalArgumentException("Invalid sort field");
-                }
-                if (!direction.equalsIgnoreCase("asc")
-                        && !direction.equalsIgnoreCase("desc")) {
-                    throw new IllegalArgumentException("Invalid sort direction");
-                }
-                if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
-                    throw new IllegalArgumentException("Start date cannot be after end date");
-                }
-                
-        Long userId = currentUserService.getCurrentUserId();
+    if (!allowedSortFields.contains(sortBy)) {
+        throw new IllegalArgumentException("Invalid sort field");
+    }
+    if (!direction.equalsIgnoreCase("asc")
+            && !direction.equalsIgnoreCase("desc")) {
+        throw new IllegalArgumentException("Invalid sort direction");
+    }
+    if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
+        throw new IllegalArgumentException("Start date cannot be after end date");
+    }
 
-        Specification<Transaction> spec =
-                TransactionSpecification.hasUserId(userId);
+    Long userId = currentUserService.getCurrentUserId();
 
-        if (type != null) {
-            spec = spec.and((root, query, cb) ->
-                    cb.equal(root.get("type"), type));
-        }
+    Specification<Transaction> spec =
+            TransactionSpecification.hasUserId(userId);
 
-        if (category != null && !category.isBlank()) {
-            spec = spec.and(
-                    TransactionSpecification.hasCategory(category));
-        }
+    if (type != null) {
+        spec = spec.and((root, query, cb) ->
+                cb.equal(root.get("type"), type));
+    }
 
-        if (startDate != null) {
-            spec = spec.and(
-                    TransactionSpecification.hasDateAfter(startDate));
-        }
+    if (category != null && !category.isBlank()) {
+        spec = spec.and(
+                TransactionSpecification.hasCategory(category));
+    }
 
-        if (endDate != null) {
-            spec = spec.and(
-                    TransactionSpecification.hasDateBefore(endDate));
-        }
+    if (startDate != null) {
+        spec = spec.and(
+                TransactionSpecification.hasDateAfter(startDate));
+    }
 
-        if (keyword != null && !keyword.isBlank()) {
-            spec = spec.and(
-                    TransactionSpecification.titleContains(keyword));
-        }
+    if (endDate != null) {
+        spec = spec.and(
+                TransactionSpecification.hasDateBefore(endDate));
+    }
 
-        Sort sort = direction.equalsIgnoreCase("desc")
-                ? Sort.by(sortBy).descending()
-                : Sort.by(sortBy).ascending();
+    if (keyword != null && !keyword.isBlank()) {
+        spec = spec.and(
+                TransactionSpecification.titleContains(keyword));
+    }
 
-        Pageable pageable = PageRequest.of(page, size, sort);
+    Sort sort = direction.equalsIgnoreCase("desc")
+            ? Sort.by(sortBy).descending()
+            : Sort.by(sortBy).ascending();
 
-        return repository.findAll(spec, pageable)
-                .map(this::toResponse);
+    Pageable pageable = PageRequest.of(page, size, sort);
+
+    return repository.findAll(spec, pageable)
+            .map(this::toResponse);
     }
 }
