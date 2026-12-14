@@ -3,6 +3,7 @@ package com.expenseflow.expenseflow.service;
 
 import java.util.List;
 
+import org.springframework.security.core.userdetails.User;
 import org.springframework.stereotype.Service;
 
 import com.expenseflow.expenseflow.dto.TransactionRequest;
@@ -15,9 +16,11 @@ import com.expenseflow.expenseflow.repository.TransactionRepository;
 public class TransactionService {
 
     private final TransactionRepository repository;
+    private final CurrentUserService currentUserService;
 
-    public TransactionService(TransactionRepository repository) {
+    public TransactionService(TransactionRepository repository, CurrentUserService currentUserService) {
         this.repository = repository;
+        this.currentUserService = currentUserService;
     }
 
     private TransactionResponse toResponse(Transaction t) {
@@ -43,32 +46,51 @@ public class TransactionService {
     }
 
     public TransactionResponse addTransaction(TransactionRequest request) {
-        return toResponse(repository.save(toEntity(request)));
+        Long userId = currentUserService.getCurrentUserId();
+        Transaction transaction = toEntity(request);
+        transaction.setUser(new com.expenseflow.expenseflow.model.User());
+        transaction.getUser().setId(userId);
+        return toResponse(repository.save(transaction));
     }
 
     public List<TransactionResponse> getAllTransactions() {
-        return repository.findAll()
+        Long userId = currentUserService.getCurrentUserId();
+
+        return repository.findAllByUserId(userId)
                 .stream()
                 .map(this::toResponse)
                 .toList();
     }
 
     public TransactionResponse getTransaction(Long id) {
-        Transaction t = repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Transaction not found"));
-        return toResponse(t);
+        Long userId = currentUserService.getCurrentUserId();
+        Transaction transaction = repository.findByIdAndUserId(id, userId)
+            .orElseThrow(() -> new ResourceNotFoundException("Transaction not found"));
+        return toResponse(transaction);
     }
 
     public TransactionResponse updateTransaction(Long id, TransactionRequest request) {
-        Transaction existing = repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Transaction not found"));
-        Transaction updated = toEntity(request);
-        updated.setId(existing.getId());
-        return toResponse(repository.save(updated));
+        Long userId = currentUserService.getCurrentUserId();
+
+        Transaction existingTransaction = repository.findByIdAndUserId(id, userId)
+            .orElseThrow(() ->new ResourceNotFoundException("Transaction not found"));
+
+        existingTransaction.setTitle(request.title());
+        existingTransaction.setAmount(request.amount());
+        existingTransaction.setCategory(request.category());
+        existingTransaction.setType(request.type());
+        existingTransaction.setDate(request.date());
+
+        return toResponse(repository.save(existingTransaction));
     }
 
     public void deleteTransaction(Long id) {
-        if (repository.findById(id).isEmpty()) {
+        Long userId = currentUserService.getCurrentUserId();
+
+        if (!repository.existsByIdAndUserId(id, userId)) {
             throw new ResourceNotFoundException("Transaction not found");
         }
-        repository.deleteById(id);
+
+        repository.deleteByIdAndUserId(id, userId);
     }
 }
