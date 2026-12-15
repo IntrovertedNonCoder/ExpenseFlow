@@ -51,22 +51,18 @@ public class BudgetService {
                 budget.getCategory().getId(),
                 budget.getCategory().getName(),
                 budget.getMonth(),
-                budget.getYear()
-        );
+                budget.getYear());
     }
 
     public BudgetResponse createBudget(BudgetRequest request) {
 
         Long userId = currentUserService.getCurrentUserId();
 
-        Category category = categoryRepository
-                .findByIdAndUserId(request.categoryId(), userId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Category not found"));
+        Category category = categoryRepository.findByIdAndUserId(request.categoryId(), userId)
+                                                .orElseThrow(() -> new ResourceNotFoundException("Category not found"));
 
         if (category.getType() != TransactionType.EXPENSE) {
-            throw new IllegalArgumentException(
-                    "Budgets can only be created for expense categories");
+            throw new IllegalArgumentException("Budgets can only be created for expense categories");
         }
 
         if (repository.existsByCategoryIdAndMonthAndYearAndUserId(
@@ -74,8 +70,7 @@ public class BudgetService {
                 request.month(),
                 request.year(),
                 userId)) {
-            throw new BudgetAlreadyExistsException(
-                    "A budget already exists for this category and month");
+            throw new BudgetAlreadyExistsException("A budget already exists for this category and month");
         }
 
         Budget budget = new Budget();
@@ -106,17 +101,13 @@ public class BudgetService {
         Long userId = currentUserService.getCurrentUserId();
 
         Budget budget = repository.findByIdAndUserId(id, userId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Budget not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Budget not found"));
 
-        Category category = categoryRepository
-                .findByIdAndUserId(request.categoryId(), userId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Category not found"));
+        Category category = categoryRepository.findByIdAndUserId(request.categoryId(), userId)
+                                                .orElseThrow(() -> new ResourceNotFoundException("Category not found"));
 
         if (category.getType() != TransactionType.EXPENSE) {
-            throw new IllegalArgumentException(
-                    "Budgets can only be created for expense categories");
+            throw new IllegalArgumentException("Budgets can only be created for expense categories");
         }
 
         if (repository.existsByCategoryIdAndMonthAndYearAndUserIdAndIdNot(
@@ -125,8 +116,7 @@ public class BudgetService {
                 request.year(),
                 userId,
                 id)) {
-            throw new BudgetAlreadyExistsException(
-                    "A budget already exists for this category and month");
+            throw new BudgetAlreadyExistsException("A budget already exists for this category and month");
         }
 
         budget.setAmount(request.amount());
@@ -145,33 +135,22 @@ public class BudgetService {
                 .stream()
                 .map(budget -> {
 
-                    YearMonth yearMonth = YearMonth.of(
-                            budget.getYear(),
-                            budget.getMonth()
-                    );
+                    YearMonth yearMonth = YearMonth.of(budget.getYear(), budget.getMonth());
 
                     LocalDate startDate = yearMonth.atDay(1);
                     LocalDate endDate = yearMonth.plusMonths(1).atDay(1);
 
-                    BigDecimal spent =
-                            transactionRepository.calculateCategorySpending(
+                    BigDecimal spent = transactionRepository.calculateCategorySpending(
                                     userId,
                                     budget.getCategory().getId(),
                                     TransactionType.EXPENSE,
                                     startDate,
-                                    endDate
-                            );
+                                    endDate);
 
-                    BigDecimal remaining =
-                            budget.getAmount().subtract(spent);
+                    BigDecimal remaining =budget.getAmount().subtract(spent);
 
-                    BigDecimal percentage = spent
-                            .multiply(BigDecimal.valueOf(100))
-                            .divide(
-                                    budget.getAmount(),
-                                    2,
-                                    RoundingMode.HALF_UP
-                            );
+                    BigDecimal percentage = spent.multiply(BigDecimal.valueOf(100))
+                                                        .divide(budget.getAmount(), 2, RoundingMode.HALF_UP);
 
                     String status;
 
@@ -190,10 +169,8 @@ public class BudgetService {
                             spent,
                             remaining,
                             percentage,
-                            status
-                    );
-                })
-                .toList();
+                            status);
+                }).toList();
     }
 
     public void deleteBudget(Long id) {

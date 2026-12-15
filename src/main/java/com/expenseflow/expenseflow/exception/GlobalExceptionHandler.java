@@ -119,4 +119,13 @@ public class GlobalExceptionHandler {
                     "message", "Invalid email or password"
                 ));
     }
+
+    @ExceptionHandler(InvalidDateRangeException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidDateRange(
+            InvalidDateRangeException ex) {
+
+        return ResponseEntity
+                .badRequest()
+                .body(Map.of("error", ex.getMessage()));
+    }
 }

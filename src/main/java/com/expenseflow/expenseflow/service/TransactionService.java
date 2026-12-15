@@ -45,8 +45,7 @@ public class TransactionService {
                 transaction.getCategory().getId(),
                 transaction.getCategory().getName(),
                 transaction.getType(),
-                transaction.getDate()
-        );
+                transaction.getDate());
     }
 
     private Category getOwnedCategory(Long categoryId, Long userId, TransactionType type) {

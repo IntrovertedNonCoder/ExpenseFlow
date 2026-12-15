@@ -46,15 +46,10 @@ public class AuthService {
     public AuthResponse login(LoginRequest request) {
 
         User user = userRepository.findByEmail(request.email())
-                .orElseThrow(() -> new BadCredentialsException(
-                    "Invalid email or password"
-                ));
+                .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
 
-        if (!passwordEncoder.matches(
-                request.password(), user.getPassword())) {
-            throw new BadCredentialsException(
-                "Invalid email or password"
-            );
+        if (!passwordEncoder.matches(request.password(), user.getPassword())) {
+            throw new BadCredentialsException("Invalid email or password");
         }
 
         return createAuthResponse(user);
@@ -68,7 +63,6 @@ public class AuthService {
             user.getId(),
             user.getName(),
             user.getEmail(),
-            token
-        );
+            token);
     }
 }

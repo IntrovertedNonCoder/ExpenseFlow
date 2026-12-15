@@ -17,14 +17,12 @@ public interface BudgetRepository extends JpaRepository<Budget, Long> {
             Long categoryId,
             Integer month,
             Integer year,
-            Long userId
-    );
+            Long userId);
 
     boolean existsByCategoryIdAndMonthAndYearAndUserIdAndIdNot(
             Long categoryId,
             Integer month,
             Integer year,
             Long userId,
-            Long id
-    );
+            Long id);
 }

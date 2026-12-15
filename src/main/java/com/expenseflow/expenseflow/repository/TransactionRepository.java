@@ -42,4 +42,49 @@ public interface TransactionRepository extends
             @Param("type") TransactionType type,
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate);
+
+    @Query("""
+    SELECT COALESCE(SUM(t.amount), 0)
+    FROM Transaction t
+    WHERE t.user.id = :userId
+      AND t.type = :type
+      AND t.date >= :startDate
+      AND t.date < :endDate
+    """)
+    BigDecimal calculateTotalByType(
+            @Param("userId") Long userId,
+            @Param("type") TransactionType type,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
+);
+
+    @Query("""
+        SELECT COUNT(t)
+        FROM Transaction t
+        WHERE t.user.id = :userId
+        AND t.date >= :startDate
+        AND t.date < :endDate
+        """)
+    long countMonthlyTransactions(
+            @Param("userId") Long userId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
+            
+    @Query("""
+        SELECT t.category.id, t.category.name, SUM(t.amount)
+        FROM Transaction t
+        WHERE t.user.id = :userId
+        AND t.type = :type
+        AND t.date >= :startDate
+        AND t.date < :endDate
+        GROUP BY t.category.id, t.category.name
+        ORDER BY SUM(t.amount) DESC
+        """)
+    List<Object[]> findCategoryExpenses(
+            @Param("userId") Long userId,
+            @Param("type") TransactionType type,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
+
+    List<Transaction> findTop5ByUserIdOrderByDateDescIdDesc(Long userId);
 }

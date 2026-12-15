@@ -37,17 +37,14 @@ public class CategoryService {
         return new CategoryResponse(
                 category.getId(),
                 category.getName(),
-                category.getType()
-        );
+                category.getType());
     }
 
     public CategoryResponse createCategory(CategoryRequest request) {
         Long userId = currentUserService.getCurrentUserId();
 
-        if (repository.existsByNameAndTypeAndUserId(
-                request.name().trim(), request.type(), userId)) {
-            throw new CategoryAlreadyExistsException(
-                    "Category already exists");
+        if (repository.existsByNameAndTypeAndUserId(request.name().trim(), request.type(), userId)) {
+            throw new CategoryAlreadyExistsException("Category already exists");
         }
 
         Category category = new Category();
@@ -96,12 +93,10 @@ public class CategoryService {
         Long userId = currentUserService.getCurrentUserId();
 
         Category category = repository.findByIdAndUserId(id, userId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Category not found"));
+                                        .orElseThrow(() -> new ResourceNotFoundException("Category not found"));
 
         if (transactionRepository.existsByCategoryIdAndUserId(id, userId)) {
-            throw new CategoryInUseException(
-                    "Cannot delete a category that has transactions");
+            throw new CategoryInUseException("Cannot delete a category that has transactions");
         }
 
         repository.delete(category);
