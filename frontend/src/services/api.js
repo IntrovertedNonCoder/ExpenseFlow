@@ -1,7 +1,31 @@
-const API_URL = import.meta.env.API_URL || '/api'
+const API_URL = import.meta.env.VITE_API_URL || '/api'
+
+async function request(path, options = {}) {
+  const response = await fetch(`${API_URL}${path}`, options)
+  const contentType = response.headers.get('content-type') || ''
+
+  if (!response.ok) {
+    let message = `Request failed with status ${response.status}`
+    if (contentType.includes('application/json')) {
+      try {
+        const error = await response.json()
+        message = error.message || error.error || message
+      } catch {
+        // ignore malformed JSON error bodies
+      }
+    }
+    throw new Error(message)
+  }
+
+  if (contentType.includes('application/json')) {
+    return response.json()
+  }
+
+  return null
+}
 
 export async function loginUser(email, password) {
-  const response = await fetch(`${API_URL}/auth/login`, {
+  const data = await request('/auth/login', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
@@ -12,191 +36,141 @@ export async function loginUser(email, password) {
     })
   })
 
-  const data = await response.json()
+  if (!data) {
+    throw new Error('Expected JSON from the API. Check VITE_API_URL.')
+  }
 
-  if (!response.ok) {
-    throw new Error(data.message || 'Login failed')
+  return data
+}
+
+export async function registerUser(name, email, password) {
+  const data = await request('/auth/register', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      name,
+      email,
+      password
+    })
+  })
+
+  if (!data) {
+    throw new Error('Expected JSON from the API. Check VITE_API_URL.')
   }
 
   return data
 }
 
 export async function getDashboardSummary(token, month, year) {
-  const response = await fetch(
-    `/api/dashboard/summary?month=${month}&year=${year}`,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`
-      }
+  return request(`/dashboard/summary?month=${month}&year=${year}`, {
+    headers: {
+      Authorization: `Bearer ${token}`
     }
-  )
-
-  if (!response.ok) {
-    throw new Error('Failed to fetch dashboard')
-  }
-
-  return await response.json()
+  })
 }
 
 export async function getCategoryExpenses(token, month, year) {
-  const response = await fetch(
-    `/api/dashboard/category-expenses?month=${month}&year=${year}`,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`
-      }
-    }
-  )
-
-  if (!response.ok) {
-    throw new Error('Failed to fetch category expenses')
-  }
-
-  return await response.json()
-}
-
-export async function createCategory(token, category) {
-  const response = await fetch('/api/categories', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`
-    },
-    body: JSON.stringify(category)
-  })
-
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to create category')
-  }
-
-  return data
-}
-
-export async function updateCategory(token, id, category) {
-  const response = await fetch(`/api/categories/${id}`, {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`
-    },
-    body: JSON.stringify(category)
-  })
-
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to update category')
-  }
-
-  return data
-}
-
-export async function deleteCategory(token, id) {
-  const response = await fetch(`/api/categories/${id}`, {
-    method: 'DELETE',
+  return request(`/dashboard/category-expenses?month=${month}&year=${year}`, {
     headers: {
       Authorization: `Bearer ${token}`
     }
   })
-
-  if (!response.ok) {
-    throw new Error('Failed to delete category')
-  }
-}
-
-export async function createBudget(token, budget) {
-  const response = await fetch('/api/budgets', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`
-    },
-    body: JSON.stringify(budget)
-  })
-
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to create budget')
-  }
-
-  return data
-}
-
-export async function updateBudget(token, id, budget) {
-  const response = await fetch(`/api/budgets/${id}`, {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`
-    },
-    body: JSON.stringify(budget)
-  })
-
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to update budget')
-  }
-
-  return data
-}
-
-export async function deleteBudget(token, id) {
-  const response = await fetch(`/api/budgets/${id}`, {
-    method: 'DELETE',
-    headers: {
-      Authorization: `Bearer ${token}`
-    }
-  })
-
-  if (!response.ok) {
-    throw new Error('Failed to delete budget')
-  }
-}
-
-export async function getBudgets(token) {
-  const response = await fetch('/api/budgets', {
-    headers: {
-      Authorization: `Bearer ${token}`
-    }
-  })
-
-  if (!response.ok) {
-    throw new Error('Failed to fetch budgets')
-  }
-
-  return await response.json()
-}
-
-export async function getBudgetProgress(token) {
-  const response = await fetch('/api/budgets/progress', {
-    headers: {
-      Authorization: `Bearer ${token}`
-    }
-  })
-
-  if (!response.ok) {
-    throw new Error('Failed to fetch budget progress')
-  }
-
-  return await response.json()
 }
 
 export async function getRecentTransactions(token) {
-  const response = await fetch('/api/dashboard/recent-transactions', {
+  return request('/dashboard/recent-transactions', {
     headers: {
       Authorization: `Bearer ${token}`
     }
   })
+}
 
-  if (!response.ok) {
-    throw new Error('Failed to fetch recent transactions')
-  }
+export async function getCategories(token) {
+  return request('/categories', {
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  })
+}
 
-  return await response.json()
+export async function createCategory(token, category) {
+  return request('/categories', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify(category)
+  })
+}
+
+export async function updateCategory(token, id, category) {
+  return request(`/categories/${id}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify(category)
+  })
+}
+
+export async function deleteCategory(token, id) {
+  await request(`/categories/${id}`, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  })
+}
+
+export async function getBudgets(token) {
+  return request('/budgets', {
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  })
+}
+
+export async function createBudget(token, budget) {
+  return request('/budgets', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify(budget)
+  })
+}
+
+export async function updateBudget(token, id, budget) {
+  return request(`/budgets/${id}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify(budget)
+  })
+}
+
+export async function deleteBudget(token, id) {
+  await request(`/budgets/${id}`, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  })
+}
+
+export async function getBudgetProgress(token) {
+  return request('/budgets/progress', {
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  })
 }
 
 export async function getTransactions(
@@ -222,44 +196,15 @@ export async function getTransactions(
   if (startDate) params.append('startDate', startDate)
   if (endDate) params.append('endDate', endDate)
 
-  const response = await fetch(`/api/transactions?${params.toString()}`, {
+  return request(`/transactions?${params.toString()}`, {
     headers: {
       Authorization: `Bearer ${token}`
     }
   })
-
-  if (!response.ok) {
-    throw new Error('Failed to fetch transactions')
-  }
-
-  return await response.json()
 }
-
-export async function registerUser(name, email, password) {
-  const response = await fetch('/api/auth/register', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      name,
-      email,
-      password
-    })
-  })
-
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Registration failed')
-  }
-
-  return data
-}
-
 
 export async function addTransaction(token, transaction) {
-  const response = await fetch('/api/transactions', {
+  return request('/transactions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -267,45 +212,10 @@ export async function addTransaction(token, transaction) {
     },
     body: JSON.stringify(transaction)
   })
-
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to add transaction')
-  }
-
-  return data
-}
-
-export async function getCategories(token) {
-  const response = await fetch('/api/categories', {
-    headers: {
-      Authorization: `Bearer ${token}`
-    }
-  })
-
-  if (!response.ok) {
-    throw new Error('Failed to fetch categories')
-  }
-
-  return await response.json()
-}
-
-export async function deleteTransaction(token, id) {
-  const response = await fetch(`/api/transactions/${id}`, {
-    method: 'DELETE',
-    headers: {
-      Authorization: `Bearer ${token}`
-    }
-  })
-
-  if (!response.ok) {
-    throw new Error('Failed to delete transaction')
-  }
 }
 
 export async function updateTransaction(token, id, transaction) {
-  const response = await fetch(`/api/transactions/${id}`, {
+  return request(`/transactions/${id}`, {
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
@@ -313,12 +223,13 @@ export async function updateTransaction(token, id, transaction) {
     },
     body: JSON.stringify(transaction)
   })
+}
 
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to update transaction')
-  }
-
-  return data
+export async function deleteTransaction(token, id) {
+  await request(`/transactions/${id}`, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  })
 }
