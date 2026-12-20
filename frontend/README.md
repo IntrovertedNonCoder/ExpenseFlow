@@ -1,16 +1,41 @@
-# React + Vite
+# ExpenseFlow Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The React + Vite client for ExpenseFlow. It uses React Router for multi-page navigation and Tailwind CSS for styling.
 
-Currently, two official plugins are available:
+## Pages
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- `/login` — sign in
+- `/register` — create an account
+- `/dashboard` — summary and recent transactions
+- `/transactions` — full transaction list with search/filters/pagination
+- `/categories` — manage categories
+- `/budgets` — manage budgets
 
-## React Compiler
+## API Client
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+All backend calls live in `src/services/api.js`. Functions take the JWT token as their first argument and attach it as a `Bearer` authorization header.
 
-## Expanding the ESLint configuration
+## Getting Started
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+From the project root:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The dev server runs at `http://localhost:5173` and proxies `/api` requests to the backend at `http://localhost:8080`.
+
+## Build & Preview
+
+```bash
+npm run build      # production build into dist/
+npm run preview    # preview the production build
+npm run lint       # run ESLint
+```
+
+## Notes
+
+- Auth tokens are stored in `localStorage` under the key `expenseflow_user` so the session persists across refreshes.
+- The backend must be running on port 8080 for the app to work.
