@@ -151,23 +151,71 @@ All endpoints except authentication require a valid JWT (except where noted).
 
 ### Configuration
 
-Create a `.env` file in the project root (the backend reads it via `spring.config.import`):
+The backend reads configuration from environment variables (or a root `.env` file via `spring.config.import`). For local development, create `.env` in the project root:
 
 ```env
 DB_URL=jdbc:postgresql://your-host:5432/your-database
 DB_USERNAME=your-username
 DB_PASSWORD=your-password
-JWT_SECRET=your-secret-key
+JWT_SECRET=<base64-secret-at-least-32-bytes>
 CORS_ORIGINS=https://your-frontend-url
 ```
 
-`CORS_ORIGINS` is the frontend URL(s) allowed to call the API (comma-separate more than one). Leave it unset locally to default to `http://localhost:5173`.
+- `CORS_ORIGINS` — the frontend origin(s) allowed to call the API, comma-separated for multiple. Use the origin only: scheme + host + port, with no path and no trailing slash (e.g. `https://app.example.com`, not `https://app.example.com/`). Leave it unset locally to default to `http://localhost:5173`.
+- `.env` is local-only and gitignored. On a deployed host, set these in the host's environment/dashboard instead.
+
+The frontend reads `VITE_API_URL` at **build time**. In local development you can leave it blank so the Vite dev proxy (`/api` -> `http://localhost:8080`) is used. For production, set it to the backend base URL **including `/api` and with no trailing slash** (e.g. `https://api.example.com/api`). Because it is baked into the bundle, changing it requires a rebuild/redeploy.
 
 ### Deploying the frontend and backend separately
 
-When the frontend and backend run on different hosts, set the backend env `CORS_ORIGINS` to your frontend URL (no trailing slash), and set the frontend env `VITE_API_URL` to your backend URL including `/api` (e.g. `https://your-backend/api`), then rebuild the frontend.
+The frontend is a static SPA; the backend is a long-running Spring Boot API. Deploy them separately and point each at the other.
 
-The frontend talks to the backend through the Vite dev proxy (`/api` -> `http://localhost:8080`), so no extra CORS setup is needed during development.
+#### Backend
+
+Build and run the JAR:
+
+```bash
+./mvnw clean package -DskipTests
+java -jar target/*.jar
+```
+
+Or build a container with the included `Dockerfile` (or `Dockerfile.vercel` for Vercel). Set these environment variables on the host:
+
+```env
+DB_URL=...
+DB_USERNAME=...
+DB_PASSWORD=...
+JWT_SECRET=...   # Base64, at least 32 bytes
+CORS_ORIGINS=https://frontend-example.com   # no trailing slash; comma-separate multiple
+```
+
+`GET /api/health` is public and returns JSON; use it to confirm the backend is up. Some free tiers (for example Render free) sleep after inactivity, so the first request can be slow; use an always-on plan or keep at least one instance alive if that matters.
+
+#### Frontend (Vercel example)
+
+In the Vercel project settings:
+
+- Root Directory: `frontend`
+- Install Command: `npm install`
+- Build Command: `npm run build`
+- Output Directory: `dist`
+
+Add an environment variable for Production (and Preview if you test previews):
+
+```
+VITE_API_URL=https://your-backend/api
+```
+
+Include `/api` and do not add a trailing slash. `VITE_API_URL` is baked into the bundle at build time, so changing it requires a new deployment. If it is unset in production, requests fall back to the relative `/api` path, which hits the frontend and returns 404/HTML instead of JSON.
+
+Then set the backend `CORS_ORIGINS` to the frontend origin (no trailing slash), for example `https://expense-flow-zeta-lilac.vercel.app`, and restart/redeploy the backend.
+
+The frontend dev server uses the Vite proxy (`/api` -> `http://localhost:8080`), so local development needs no CORS setup.
+
+### Verify the deployment
+
+- Backend: `curl https://your-backend/api/health` returns JSON such as `{"status":"Running", ...}`.
+- Frontend login: the Network request should go to `https://your-backend/api/auth/login` (single slash) and return JSON containing a `token`.
 
 ### Run the Application
 
@@ -217,6 +265,14 @@ Backend:
 
 - `./mvnw spring-boot:run` — run the application.
 - `./mvnw test` — run the test suite.
+
+## Troubleshooting
+
+- **`JSON.parse: unexpected character...` or an HTML/404 response on login:** the frontend is not calling the backend. Check that `VITE_API_URL` is set for the frontend environment, includes `/api`, and has no trailing slash, then redeploy (it is build-time).
+- **Request path is `/api//auth/login` (double slash):** `VITE_API_URL` has a trailing slash. Remove it and redeploy.
+- **Request goes to the frontend `...vercel.app` host instead of the backend:** `VITE_API_URL` is unset or wrong in the frontend environment.
+- **CORS error in the browser console:** the backend `CORS_ORIGINS` must exactly match the frontend origin (scheme + host + port, no path/trailing slash); comma-separate multiple origins.
+- **`/api/health` works but `/api/...` returns 404:** verify you are calling the backend host and that the route/context path is correct.
 
 ## License
 

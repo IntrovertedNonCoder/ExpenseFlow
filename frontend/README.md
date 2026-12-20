@@ -39,4 +39,4 @@ npm run lint       # run ESLint
 
 - Auth tokens are stored in `localStorage` under the key `expenseflow_user` so the session persists across refreshes.
 - The backend must be running for the app to work.
-- The API base URL is configurable via `VITE_API_URL` (including `/api`). Leave it unset in dev to use the Vite proxy; set it to your deployed backend URL and rebuild for production. See the root `readme.md` for split-deployment setup.
+- The API base URL is configurable via `VITE_API_URL`. In dev, leave it unset to use the Vite proxy (`/api` -> `http://localhost:8080`). For production, set it to the backend URL including `/api` and with **no trailing slash** (e.g. `https://your-backend/api`), then rebuild/redeploy because it is baked into the bundle. If it is unset in production, calls fall back to the relative `/api` path and hit the frontend instead of the backend. See the root `readme.md` for split-deployment setup.
