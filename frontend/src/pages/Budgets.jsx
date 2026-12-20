@@ -13,7 +13,6 @@ function Budgets({ token }) {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
 
-  // Form state
   const [formOpen, setFormOpen] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [categoryId, setCategoryId] = useState('')

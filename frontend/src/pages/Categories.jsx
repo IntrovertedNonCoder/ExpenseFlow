@@ -11,7 +11,6 @@ function Categories({ token }) {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
 
-  // Form state
   const [formOpen, setFormOpen] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [name, setName] = useState('')

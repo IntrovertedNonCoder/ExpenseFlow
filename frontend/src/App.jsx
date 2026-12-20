@@ -8,15 +8,22 @@ import Transactions from './pages/Transactions'
 import Categories from './pages/Categories'
 import Budgets from './pages/Budgets'
 
+const STORAGE_KEY = 'expenseflow_user'
+
 function App() {
-  const [user, setUser] = useState(null)
+  const [user, setUser] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    return saved ? JSON.parse(saved) : null
+  })
 
   function handleLogin(userData) {
     setUser(userData)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(userData))
   }
 
   function handleLogout() {
     setUser(null)
+    localStorage.removeItem(STORAGE_KEY)
   }
 
   return (
