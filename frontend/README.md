@@ -38,4 +38,5 @@ npm run lint       # run ESLint
 ## Notes
 
 - Auth tokens are stored in `localStorage` under the key `expenseflow_user` so the session persists across refreshes.
-- The backend must be running on port 8080 for the app to work.
+- The backend must be running for the app to work.
+- The API base URL is configurable via `VITE_API_URL` (including `/api`). Leave it unset in dev to use the Vite proxy; set it to your deployed backend URL and rebuild for production. See the root `readme.md` for split-deployment setup.

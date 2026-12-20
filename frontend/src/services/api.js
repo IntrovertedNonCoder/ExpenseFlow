@@ -1,4 +1,4 @@
-const API_URL = '/api'
+const API_URL = import.meta.env.API_URL || '/api'
 
 export async function loginUser(email, password) {
   const response = await fetch(`${API_URL}/auth/login`, {

@@ -158,7 +158,14 @@ DB_URL=jdbc:postgresql://your-host:5432/your-database
 DB_USERNAME=your-username
 DB_PASSWORD=your-password
 JWT_SECRET=your-secret-key
+CORS_ORIGINS=https://your-frontend-url
 ```
+
+`CORS_ORIGINS` is the frontend URL(s) allowed to call the API (comma-separate more than one). Leave it unset locally to default to `http://localhost:5173`.
+
+### Deploying the frontend and backend separately
+
+When the frontend and backend run on different hosts, set the backend env `CORS_ORIGINS` to your frontend URL (no trailing slash), and set the frontend env `VITE_API_URL` to your backend URL including `/api` (e.g. `https://your-backend/api`), then rebuild the frontend.
 
 The frontend talks to the backend through the Vite dev proxy (`/api` -> `http://localhost:8080`), so no extra CORS setup is needed during development.
 

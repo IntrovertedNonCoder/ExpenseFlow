@@ -60,6 +60,7 @@ public class SecurityConfig {
             HttpSecurity http) throws Exception {
 
         return http
+            .cors(Customizer.withDefaults())
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
@@ -72,7 +73,8 @@ public class SecurityConfig {
                     "/v3/api-docs.yaml",
                     "/swagger-ui/**",
                     "/swagger-ui.html").permitAll()
-                .anyRequest().authenticated()
+                .requestMatchers("/api/**").authenticated()
+                .anyRequest().permitAll()
             )
             .oauth2ResourceServer(oauth2 -> oauth2
                 .jwt(Customizer.withDefaults())
