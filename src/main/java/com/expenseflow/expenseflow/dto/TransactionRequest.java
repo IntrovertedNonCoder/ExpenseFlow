@@ -29,6 +29,9 @@ public record TransactionRequest(
     TransactionType type,
 
     @NotNull(message = "Date is required")
-    LocalDate date
+    LocalDate date,
+
+    @Size(max = 3, message = "Currency must be a 3-letter code")
+    String currency
 
 ) {}

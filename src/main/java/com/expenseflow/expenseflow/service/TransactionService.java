@@ -42,10 +42,18 @@ public class TransactionService {
                 transaction.getId(),
                 transaction.getTitle(),
                 transaction.getAmount(),
+                transaction.getCurrency(),
                 transaction.getCategory().getId(),
                 transaction.getCategory().getName(),
                 transaction.getType(),
                 transaction.getDate());
+    }
+
+    private static String normalizeCurrency(String currency) {
+        if (currency == null || currency.isBlank()) {
+            return "INR";
+        }
+        return currency.toUpperCase();
     }
 
     private Category getOwnedCategory(Long categoryId, Long userId, TransactionType type) {
@@ -69,6 +77,7 @@ public class TransactionService {
         Transaction transaction = new Transaction();
         transaction.setTitle(request.title());
         transaction.setAmount(request.amount());
+        transaction.setCurrency(normalizeCurrency(request.currency()));
         transaction.setCategory(category);
         transaction.setType(request.type());
         transaction.setDate(request.date());
@@ -111,6 +120,7 @@ public class TransactionService {
 
         existingTransaction.setTitle(request.title());
         existingTransaction.setAmount(request.amount());
+        existingTransaction.setCurrency(normalizeCurrency(request.currency()));
         existingTransaction.setCategory(category);
         existingTransaction.setType(request.type());
         existingTransaction.setDate(request.date());

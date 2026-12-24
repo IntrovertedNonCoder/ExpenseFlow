@@ -9,6 +9,7 @@ public record TransactionResponse(
         Long id,
         String title,
         BigDecimal amount,
+        String currency,
         Long categoryId,
         String category,
         TransactionType type,

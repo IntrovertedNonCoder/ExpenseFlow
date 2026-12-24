@@ -87,4 +87,16 @@ public interface TransactionRepository extends
             @Param("endDate") LocalDate endDate);
 
     List<Transaction> findTop5ByUserIdOrderByDateDescIdDesc(Long userId);
+
+    @Query("""
+        SELECT t FROM Transaction t
+        WHERE t.user.id = :userId
+        AND t.date >= :startDate
+        AND t.date < :endDate
+        ORDER BY t.date ASC, t.id ASC
+        """)
+    List<Transaction> findReportTransactions(
+            @Param("userId") Long userId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
 }

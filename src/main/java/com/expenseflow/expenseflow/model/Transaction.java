@@ -30,16 +30,19 @@ public class Transaction {
 
     private LocalDate date;
 
+    private String currency;
+
     public Transaction() {
     }
 
-    public Transaction(Long id, String title, BigDecimal amount, Category category, TransactionType type, LocalDate date) {
+    public Transaction(Long id, String title, BigDecimal amount, Category category, TransactionType type, LocalDate date, String currency) {
         this.id = id;
         this.title = title;
         this.amount = amount;
         this.category = category;
         this.type = type;
         this.date = date;
+        this.currency = currency;
     }
 
     public Long getId() {
@@ -96,5 +99,13 @@ public class Transaction {
 
     public void setDate(LocalDate date) {
         this.date = date;
+    }
+
+    public String getCurrency() {
+        return currency;
+    }
+
+    public void setCurrency(String currency) {
+        this.currency = currency;
     }
 }

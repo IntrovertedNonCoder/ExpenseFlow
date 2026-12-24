@@ -2,18 +2,19 @@ const API_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '') || 
 
 async function request(path, options = {}) {
   const response = await fetch(`${API_URL}${path}`, options)
+
   const contentType = response.headers.get('content-type') || ''
 
   if (!response.ok) {
     let message = `Request failed with status ${response.status}`
+
     if (contentType.includes('application/json')) {
-      try {
-        const error = await response.json()
+      const error = await response.json().catch(() => null)
+      if (error) {
         message = error.message || error.error || message
-      } catch {
-        // ignore malformed JSON error bodies
       }
     }
+
     throw new Error(message)
   }
 
@@ -81,6 +82,53 @@ export async function getCategoryExpenses(token, month, year) {
 
 export async function getRecentTransactions(token) {
   return request('/dashboard/recent-transactions', {
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  })
+}
+
+export async function getMonthlyTrend(token, year) {
+  return request(`/dashboard/trend?year=${year}`, {
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  })
+}
+
+export async function downloadMonthlyReport(token, month, year) {
+  const response = await fetch(
+    `${API_URL}/dashboard/report?month=${month}&year=${year}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    }
+  )
+
+  if (!response.ok) {
+    throw new Error(`Report download failed with status ${response.status}`)
+  }
+
+  const blob = await response.blob()
+
+  const url = URL.createObjectURL(blob)
+
+  const fileName = `expenseflow-report-${year}-${String(month).padStart(2, '0')}.csv`
+
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+
+  URL.revokeObjectURL(url)
+}
+
+export async function getTransaction(token, id) {
+  return request(`/transactions/${id}`, {
     headers: {
       Authorization: `Bearer ${token}`
     }

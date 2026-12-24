@@ -2,7 +2,7 @@
 
 **A personal expense tracking app with a Spring Boot REST API backend and a React frontend.**
 
-ExpenseFlow helps users manage their personal finances by tracking income, expenses, categories, and monthly budgets. It provides secure, user-specific access to financial data through a JWT-authenticated REST API, with a clean multi-page web interface for viewing and managing everything.
+ExpenseFlow helps users manage their personal finances by tracking income and expenses across multiple currencies, managing categories, setting monthly budgets, and viewing dashboard charts and monthly CSV reports. It provides secure, user-specific access to financial data through a JWT-authenticated REST API, with a clean multi-page web interface for viewing and managing everything.
 
 The project follows a layered architecture using Spring Boot, Spring Data JPA, and Spring Security on the backend, and React with React Router on the frontend.
 
@@ -23,6 +23,7 @@ The project follows a layered architecture using Spring Boot, Spring Data JPA, a
 | Vite | Frontend build tool and dev server |
 | React Router | Client-side routing |
 | Tailwind CSS | Frontend styling |
+| Recharts | Charts (pie and line) on the dashboard |
 
 ## Features
 
@@ -36,10 +37,11 @@ The project follows a layered architecture using Spring Boot, Spring Data JPA, a
 
 ### Frontend (React)
 - Multi-page interface with React Router:
-  - **Dashboard** — income, expense, balance, and recent transactions.
-  - **Transactions** — full list with search, filters, pagination, add/edit/delete.
+  - **Dashboard** — summary cards, income/expense pie chart, 12-month trend line chart, recent transactions, and a downloadable monthly CSV report. Month/year pickers let you view any period.
+  - **Transactions** — full list with global search, filters, pagination, add/edit/delete, bulk delete via checkboxes, CSV export of the filtered view, and a detail page for each transaction.
   - **Categories** — manage categories in a table view.
-  - **Budgets** — set and manage monthly budgets.
+  - **Budgets** — set and manage monthly budgets, with per-budget progress bars and over-budget / near-limit warnings.
+- Multi-currency: each transaction stores its own currency code (INR by default, also USD, EUR, GBP, JPY, AED, CAD, AUD, SGD), rendered with locale-aware formatting.
 - Responsive layout with a sticky navigation bar and logout.
 - Loading and empty states.
 
@@ -47,6 +49,7 @@ The project follows a layered architecture using Spring Boot, Spring Data JPA, a
 - Create, retrieve, update, and delete transactions.
 - Support for income and expense transactions.
 - Associate transactions with categories.
+- Multi-currency support: each transaction keeps a 3-letter currency code, normalized on write.
 - Pagination and sorting.
 - Filter transactions by type, category, date range, and keyword.
 
@@ -58,13 +61,15 @@ The project follows a layered architecture using Spring Boot, Spring Data JPA, a
 ### Budget Management (Backend)
 - Set monthly budgets for expense categories.
 - Track spending against budget limits.
-- View budget progress.
+- View budget progress with a status (on track, near limit, exceeded) for each budget.
 - Manage budgets independently for each user.
 
 ### Dashboard Analytics (Backend)
 - Financial summary.
 - Category-wise expense breakdown.
 - Recent transactions.
+- Monthly income/expense trend for a full year.
+- Monthly CSV report download.
 
 ### Validation & Error Handling
 - Request validation.
@@ -79,8 +84,9 @@ expenseflow/
 ├── frontend/                 # React + Vite frontend
 │   └── src/
 │       ├── components/       # Reusable UI (Navbar, TransactionForm, etc.)
-│       ├── pages/            # Routed pages (Dashboard, Transactions, Categories, Budgets, Login, Register)
-│       └── services/         # API client (api.js)
+│       ├── pages/            # Routed pages (Dashboard, Transactions, TransactionDetail, Categories, Budgets, Login, Register)
+│       ├── services/         # API client (api.js)
+│       └── utils/            # Shared helpers (currency formatting)
 └── src/                      # Spring Boot backend
     └── main/java/com/expenseflow/expenseflow/
         ├── config
@@ -108,8 +114,9 @@ Each layer has a separate responsibility:
 |---|---|---|
 | `/login` | Login | Sign in to an existing account |
 | `/register` | Register | Create a new account |
-| `/dashboard` | Dashboard | Summary cards and recent transactions |
-| `/transactions` | Transactions | Full transaction list with filters and pagination |
+| `/dashboard` | Dashboard | Summary cards, charts, and recent transactions |
+| `/transactions` | Transactions | Full transaction list with filters, pagination, and bulk actions |
+| `/transactions/:id` | Transaction Detail | Details for a single transaction |
 | `/categories` | Categories | Manage categories |
 | `/budgets` | Budgets | Manage budgets |
 
@@ -138,6 +145,8 @@ All endpoints except authentication require a valid JWT (except where noted).
 | GET | `/api/dashboard/summary` | Dashboard summary (month/year) |
 | GET | `/api/dashboard/category-expenses` | Category-wise expenses |
 | GET | `/api/dashboard/recent-transactions` | Recent transactions |
+| GET | `/api/dashboard/trend` | Monthly income/expense trend (year) |
+| GET | `/api/dashboard/report` | Download the monthly CSV report (month/year) |
 | GET | `/api/health` | Health check (public) |
 
 ## Getting Started

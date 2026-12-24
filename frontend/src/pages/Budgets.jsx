@@ -1,15 +1,44 @@
 import { useState, useEffect, useCallback } from 'react'
+import { formatCurrency } from '../utils/currency'
 import {
   getBudgets,
   createBudget,
   updateBudget,
   deleteBudget,
-  getCategories
+  getCategories,
+  getBudgetProgress
 } from '../services/api'
+
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December'
+]
+
+const STATUS_STYLES = {
+  ON_TRACK: { bar: 'bg-green-500', text: 'text-green-600', label: 'On track' },
+  WARNING: { bar: 'bg-amber-500', text: 'text-amber-600', label: '80% used' },
+  EXCEEDED: { bar: 'bg-red-500', text: 'text-red-600', label: 'Over budget' }
+}
+
+function monthName(m) {
+  const name = MONTH_NAMES[m - 1]
+  return name ? name : ''
+}
 
 function Budgets({ token }) {
   const [budgets, setBudgets] = useState([])
   const [categories, setCategories] = useState([])
+  const [progress, setProgress] = useState([])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
 
@@ -41,12 +70,38 @@ function Budgets({ token }) {
     }
   }, [token])
 
+  const loadProgress = useCallback(async () => {
+    try {
+      setProgress(await getBudgetProgress(token))
+    } catch (err) {
+      setError(err.message)
+    }
+  }, [token])
+
   useEffect(() => {
     ;(async () => {
       await loadCategories()
-      await loadBudgets()
+      await Promise.all([loadBudgets(), loadProgress()])
     })()
-  }, [loadCategories, loadBudgets])
+  }, [loadCategories, loadBudgets, loadProgress])
+
+  function openAddForm() {
+    setFormOpen(true)
+    setEditingId(null)
+    setCategoryId('')
+    setAmount('')
+    setMonth(new Date().getMonth() + 1)
+    setYear(new Date().getFullYear())
+  }
+
+  function openEditForm(budget) {
+    setEditingId(budget.id)
+    setCategoryId(budget.categoryId.toString())
+    setAmount(budget.amount.toString())
+    setMonth(budget.month)
+    setYear(budget.year)
+    setFormOpen(true)
+  }
 
   async function handleSave(e) {
     e.preventDefault()
@@ -57,18 +112,21 @@ function Budgets({ token }) {
         month,
         year
       }
+
       if (editingId) {
         await updateBudget(token, editingId, budget)
       } else {
         await createBudget(token, budget)
       }
+
       setFormOpen(false)
       setEditingId(null)
       setCategoryId('')
       setAmount('')
       setMonth(new Date().getMonth() + 1)
       setYear(new Date().getFullYear())
-      await loadBudgets()
+
+      await Promise.all([loadBudgets(), loadProgress()])
     } catch (err) {
       setError(err.message)
     }
@@ -78,10 +136,26 @@ function Budgets({ token }) {
     if (!window.confirm('Delete this budget?')) return
     try {
       await deleteBudget(token, id)
-      await loadBudgets()
+      await Promise.all([loadBudgets(), loadProgress()])
     } catch (err) {
       setError(err.message)
     }
+  }
+
+  const warningBudgets = []
+  for (const p of progress) {
+    if (p.status !== 'ON_TRACK') {
+      warningBudgets.push(p)
+    }
+  }
+
+  function bannerText(p) {
+    if (p.status === 'EXCEEDED') {
+      const overBy = formatCurrency(Number(p.remainingAmount) * -1)
+      return `${p.category} is over budget by ${overBy}`
+    }
+    const percent = Math.round(Number(p.percentageUsed))
+    return `${p.category} is ${percent}% used this month`
   }
 
   return (
@@ -101,19 +175,36 @@ function Budgets({ token }) {
 
         <div className="flex justify-between items-center mb-6">
           <button
-            onClick={() => {
-              setFormOpen(true)
-              setEditingId(null)
-              setCategoryId('')
-              setAmount('')
-              setMonth(new Date().getMonth() + 1)
-              setYear(new Date().getFullYear())
-            }}
+            onClick={openAddForm}
             className="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 transition text-sm font-medium"
           >
             Add Budget
           </button>
         </div>
+
+        {warningBudgets.length > 0 && (
+          <div className="mb-6 space-y-3">
+            {warningBudgets.map((p) => {
+              const isExceeded = p.status === 'EXCEEDED'
+              const boxColor = isExceeded
+                ? 'bg-red-50 border-red-200'
+                : 'bg-amber-50 border-amber-200'
+              const dotColor = isExceeded ? 'bg-red-500' : 'bg-amber-500'
+              const textColor = isExceeded ? 'text-red-700' : 'text-amber-700'
+              return (
+                <div
+                  key={p.budgetId}
+                  className={`flex items-center gap-3 px-4 py-3 rounded-lg border ${boxColor}`}
+                >
+                  <span className={`w-2 h-2 rounded-full flex-shrink-0 ${dotColor}`} />
+                  <span className={`text-sm font-medium ${textColor}`}>
+                    {bannerText(p)}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        )}
 
         <div className="bg-white rounded-xl shadow border border-gray-100 overflow-hidden">
           <table className="w-full text-left">
@@ -122,42 +213,65 @@ function Budgets({ token }) {
                 <th className="px-6 py-4 text-sm font-semibold text-gray-600 uppercase">Category</th>
                 <th className="px-6 py-4 text-sm font-semibold text-gray-600 uppercase">Budget</th>
                 <th className="px-6 py-4 text-sm font-semibold text-gray-600 uppercase">Month</th>
+                <th className="px-6 py-4 text-sm font-semibold text-gray-600 uppercase">Usage</th>
                 <th className="px-6 py-4 text-sm font-semibold text-gray-600 uppercase">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
               {loading ? (
                 <tr>
-                  <td colSpan="4" className="px-6 py-8 text-center text-gray-500">
+                  <td colSpan="5" className="px-6 py-8 text-center text-gray-500">
                     Loading...
                   </td>
                 </tr>
               ) : budgets.length === 0 ? (
                 <tr>
-                  <td colSpan="4" className="px-6 py-8 text-center text-gray-500">
+                  <td colSpan="5" className="px-6 py-8 text-center text-gray-500">
                     No budgets set yet.
                   </td>
                 </tr>
               ) : (
                 budgets.map((b) => {
                   const cat = categories.find((c) => c.id === b.categoryId)
+                  const p = progress.find((pg) => pg.budgetId === b.id)
+
+                  const status = p ? p.status : 'ON_TRACK'
+                  const style = STATUS_STYLES[status]
+
+                  let pct = 0
+                  if (p) {
+                    pct = Math.min(Number(p.percentageUsed ?? 0), 100)
+                  }
+
                   return (
                     <tr key={b.id}>
                       <td className="px-6 py-4 text-gray-900">{cat ? cat.name : 'Unknown'}</td>
-                      <td className="px-6 py-4 text-gray-600">₹{b.amount}</td>
+                      <td className="px-6 py-4 text-gray-600">
+                        {formatCurrency(b.amount)}
+                      </td>
                       <td className="px-6 py-4 text-gray-600">
                         {monthName(b.month)} {b.year}
                       </td>
+                      <td className="px-6 py-4 w-64">
+                        {p ? (
+                          <div>
+                            <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                              <div
+                                className={`h-full rounded-full ${style.bar}`}
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                            <p className={`text-xs mt-1 ${style.text}`}>
+                              {style.label} &middot; {formatCurrency(p.spentAmount)} of {formatCurrency(p.budgetAmount)}
+                            </p>
+                          </div>
+                        ) : (
+                          <p className="text-xs text-gray-400">No spending yet</p>
+                        )}
+                      </td>
                       <td className="px-6 py-4 flex gap-2">
                         <button
-                          onClick={() => {
-                            setEditingId(b.id)
-                            setCategoryId(b.categoryId.toString())
-                            setAmount(b.amount.toString())
-                            setMonth(b.month)
-                            setYear(b.year)
-                            setFormOpen(true)
-                          }}
+                          onClick={() => openEditForm(b)}
                           className="text-blue-600 hover:text-blue-800 text-sm font-medium"
                         >
                           Edit
@@ -243,23 +357,6 @@ function Budgets({ token }) {
       </div>
     </div>
   )
-}
-
-function monthName(m) {
-  return [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December'
-  ][m - 1] || ''
 }
 
 export default Budgets

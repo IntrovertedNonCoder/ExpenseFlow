@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import TransactionForm from '../components/TransactionForm'
+import { formatCurrency } from '../utils/currency'
 import {
   getTransactions,
   addTransaction,
@@ -11,12 +13,21 @@ import {
 function Transactions({ token }) {
   const [allTransactions, setAllTransactions] = useState([])
   const [categories, setCategories] = useState([])
+
   const [editingId, setEditingId] = useState(null)
+
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+
   const [currentPage, setCurrentPage] = useState(0)
   const [totalPages, setTotalPages] = useState(0)
-  const [searchKeyword, setSearchKeyword] = useState('')
+  const [pageSize, setPageSize] = useState(10)
+
+  const [selectedIds, setSelectedIds] = useState([])
+
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchKeyword, setSearchKeyword] = useState(() => searchParams.get('keyword') || '')
+
   const [filterType, setFilterType] = useState('')
   const [filterCategory, setFilterCategory] = useState('')
   const [startDate, setStartDate] = useState('')
@@ -33,34 +44,44 @@ function Transactions({ token }) {
 
   const loadTransactions = useCallback(
     async (page = 0, keyword = searchKeyword, filters = {}) => {
+      const size = filters.pageSize !== undefined ? filters.pageSize : pageSize
+      const type = filters.type !== undefined ? filters.type : filterType
+      const categoryId = filters.categoryId !== undefined ? filters.categoryId : filterCategory
+      const from = filters.startDate !== undefined ? filters.startDate : startDate
+      const to = filters.endDate !== undefined ? filters.endDate : endDate
+
       try {
         const data = await getTransactions(
           token,
           page,
-          10,
+          size,
           keyword,
-          filters.type ?? filterType,
-          filters.categoryId ?? filterCategory,
-          filters.startDate ?? startDate,
-          filters.endDate ?? endDate
+          type,
+          categoryId,
+          from,
+          to
         )
         setAllTransactions(data.content)
         setCurrentPage(data.page.number)
         setTotalPages(data.page.totalPages)
+        setSelectedIds([])
         setLoading(false)
       } catch (err) {
         setError(err.message)
         setLoading(false)
       }
     },
-    [token, searchKeyword, filterType, filterCategory, startDate, endDate]
+    [token, searchKeyword, filterType, filterCategory, startDate, endDate, pageSize]
   )
 
   useEffect(() => {
-    ;(async () => {
-      await loadCategories()
-      await loadTransactions()
-    })()
+    const timer = setTimeout(() => {
+      ;(async () => {
+        await loadCategories()
+        await loadTransactions()
+      })()
+    }, 300)
+    return () => clearTimeout(timer)
   }, [loadCategories, loadTransactions])
 
   async function handleAddTransaction(transaction) {
@@ -91,6 +112,100 @@ function Transactions({ token }) {
     } catch (err) {
       setError(err.message)
     }
+  }
+
+  function escapeCell(value) {
+    const text = value === null || value === undefined ? '' : String(value)
+    const escaped = text.replace(/"/g, '""')
+    return `"${escaped}"`
+  }
+
+  function exportCSV() {
+    const filtered = []
+    for (const t of allTransactions) {
+      const matchesType = !filterType || t.type === filterType
+      const matchesCategory = !filterCategory || String(t.categoryId) === String(filterCategory)
+      const matchesStart = !startDate || t.date >= startDate
+      const matchesEnd = !endDate || t.date <= endDate
+      if (matchesType && matchesCategory && matchesStart && matchesEnd) {
+        filtered.push(t)
+      }
+    }
+
+    const headers = ['ID', 'Title', 'Type', 'Category', 'Amount', 'Currency', 'Date']
+    const lines = [headers.map(escapeCell).join(',')]
+    for (const t of filtered) {
+      const row = [
+        t.id,
+        t.title,
+        t.type,
+        t.category,
+        t.amount,
+        t.currency || 'INR',
+        t.date
+      ]
+      lines.push(row.map(escapeCell).join(','))
+    }
+    const csv = lines.join('\n')
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.setAttribute('href', url)
+    link.setAttribute('download', 'transactions.csv')
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+  }
+
+  async function bulkDelete() {
+    if (selectedIds.length === 0) return
+    if (!window.confirm(`Delete ${selectedIds.length} selected transactions?`)) return
+
+    setLoading(true)
+    try {
+      await Promise.all(selectedIds.map((id) => deleteTransaction(token, id)))
+      setSelectedIds([])
+      loadTransactions()
+    } catch (err) {
+      setError(`Bulk delete failed: ${err.message}`)
+      setLoading(false)
+      loadTransactions()
+    }
+  }
+
+  function toggleSelectAll(checked) {
+    if (checked) {
+      const ids = []
+      for (const t of allTransactions) {
+        ids.push(t.id)
+      }
+      setSelectedIds(ids)
+    } else {
+      setSelectedIds([])
+    }
+  }
+
+  function toggleSelectOne(id, checked) {
+    if (checked) {
+      setSelectedIds([...selectedIds, id])
+    } else {
+      setSelectedIds(selectedIds.filter((x) => x !== id))
+    }
+  }
+
+  function clearFilters() {
+    setSearchKeyword('')
+    setFilterType('')
+    setFilterCategory('')
+    setStartDate('')
+    setEndDate('')
+    if (searchParams.get('keyword')) {
+      const params = new URLSearchParams(searchParams)
+      params.delete('keyword')
+      setSearchParams(params, { replace: true })
+    }
+    loadTransactions(0, '', { type: '', categoryId: '', startDate: '', endDate: '' })
   }
 
   return (
@@ -164,6 +279,19 @@ function Transactions({ token }) {
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
             </select>
+            <div className="flex items-center gap-2">
+              <label className="block text-xs text-gray-600 mb-0">Page size</label>
+              <select
+                value={pageSize}
+                onChange={(e) => setPageSize(Number(e.target.value))}
+                className="w-auto border border-gray-300 rounded-lg p-2 pl-1 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              >
+                <option value={5}>5</option>
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+              </select>
+            </div>
             <div>
               <label className="block text-sm text-gray-600 mb-1">Start Date</label>
               <input
@@ -199,18 +327,29 @@ function Transactions({ token }) {
               Apply Filters
             </button>
             <button
-              onClick={() => {
-                setSearchKeyword('')
-                setFilterType('')
-                setFilterCategory('')
-                setStartDate('')
-                setEndDate('')
-                loadTransactions(0, '', { type: '', categoryId: '', startDate: '', endDate: '' })
-              }}
+              onClick={clearFilters}
               className="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-300 transition text-sm"
             >
               Clear
             </button>
+            <div className="flex gap-2 mt-3">
+              <button
+                onClick={() => exportCSV()}
+                className="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition text-sm"
+              >
+                Export CSV
+              </button>
+              {selectedIds.length > 0 && (
+                <>
+                  <button
+                    onClick={() => bulkDelete()}
+                    className="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition text-sm"
+                  >
+                    Delete {selectedIds.length}
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
           {loading ? (
@@ -219,20 +358,54 @@ function Transactions({ token }) {
             <p className="text-gray-500 text-center py-8">No transactions found.</p>
           ) : (
             <div className="space-y-0">
+              <div className="flex items-center border-b py-2 text-xs text-gray-500">
+                <label className="flex items-center gap-2 pr-4">
+                  <input
+                    type="checkbox"
+                    checked={allTransactions.length > 0 && selectedIds.length === allTransactions.length}
+                    onChange={(e) => toggleSelectAll(e.target.checked)}
+                    className="rounded border-gray-300"
+                  />
+                  Select all
+                </label>
+              </div>
+
               {allTransactions.map((t) => (
                 <div key={t.id} className="flex justify-between items-center border-b py-4 last:border-0">
-                  <div>
-                    <h3 className="font-semibold text-gray-900">{t.title}</h3>
-                    <p className="text-sm text-gray-500">
-                      {t.category} &middot; {t.date}
-                    </p>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.includes(t.id)}
+                      onChange={(e) => toggleSelectOne(t.id, e.target.checked)}
+                      className="rounded border-gray-300"
+                    />
+                    <div>
+                      <Link
+                        to={`/transactions/${t.id}`}
+                        className="font-semibold text-gray-900 hover:text-blue-600"
+                      >
+                        {t.title}
+                      </Link>
+                      <p className="text-sm text-gray-500">
+                        {t.category} &middot; {t.date}
+                        {t.currency && t.currency !== 'INR' && (
+                          <span className="ml-2 text-xs text-gray-400">{t.currency}</span>
+                        )}
+                      </p>
+                    </div>
                   </div>
                   <div className="flex items-center gap-4">
                     <p className={`font-bold ${
                       t.type === 'INCOME' ? 'text-green-600' : 'text-red-600'
                     }`}>
-                      {t.type === 'INCOME' ? '+' : '-'}₹{t.amount}
+                      {formatCurrency(t.amount, t.currency)}
                     </p>
+                    <Link
+                      to={`/transactions/${t.id}`}
+                      className="text-gray-600 hover:text-gray-800 text-sm font-medium"
+                    >
+                      View
+                    </Link>
                     <button
                       onClick={() => setEditingId(t.id)}
                       className="text-blue-600 hover:text-blue-800 text-sm font-medium"

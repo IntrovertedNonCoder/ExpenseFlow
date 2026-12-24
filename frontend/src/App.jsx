@@ -1,5 +1,11 @@
 import { useState } from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useLocation
+} from 'react-router-dom'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Navbar from './components/Navbar'
@@ -7,6 +13,7 @@ import Dashboard from './pages/Dashboard'
 import Transactions from './pages/Transactions'
 import Categories from './pages/Categories'
 import Budgets from './pages/Budgets'
+import TransactionDetail from './pages/TransactionDetail'
 
 const STORAGE_KEY = 'expenseflow_user'
 
@@ -29,25 +36,7 @@ function App() {
   return (
     <BrowserRouter>
       {user ? (
-        <>
-          <Navbar user={user} onLogout={handleLogout} />
-          <Routes>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            <Route
-              path="/dashboard"
-              element={<Dashboard token={user.token} />}
-            />
-            <Route
-              path="/transactions"
-              element={<Transactions token={user.token} />}
-            />
-            <Route
-              path="/categories"
-              element={<Categories token={user.token} />}
-            />
-            <Route path="/budgets" element={<Budgets token={user.token} />} />
-          </Routes>
-        </>
+        <AuthenticatedShell user={user} onLogout={handleLogout} />
       ) : (
         <Routes>
           <Route path="/" element={<Navigate to="/login" replace />} />
@@ -62,6 +51,37 @@ function App() {
         </Routes>
       )}
     </BrowserRouter>
+  )
+}
+
+function AuthenticatedShell({ user, onLogout }) {
+  const location = useLocation()
+  return (
+    <>
+      <Navbar user={user} onLogout={onLogout} />
+      <Routes>
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route
+          path="/dashboard"
+          element={<Dashboard token={user.token} />}
+        />
+        <Route
+          path="/transactions"
+          element={
+            <Transactions token={user.token} key={location.search} />
+          }
+        />
+        <Route
+          path="/transactions/:id"
+          element={<TransactionDetail token={user.token} />}
+        />
+        <Route
+          path="/categories"
+          element={<Categories token={user.token} />}
+        />
+        <Route path="/budgets" element={<Budgets token={user.token} />} />
+      </Routes>
+    </>
   )
 }
 
