@@ -17,6 +17,7 @@ public class CorsConfig {
     public CorsConfigurationSource corsConfigurationSource(
             @Value("${app.cors.allowed-origins:http://localhost:5173}") String allowedOrigins) {
 
+        CorsConfiguration config = new CorsConfiguration();
         List<String> origins = new ArrayList<>();
         for (String part : allowedOrigins.split(",")) {
             String origin = part.trim();
