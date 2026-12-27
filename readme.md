@@ -256,6 +256,8 @@ In the Vercel project settings:
 - Build Command: `npm run build`
 - Output Directory: `dist`
 
+`frontend/vercel.json` adds an SPA rewrite so direct URLs such as `/gmail` serve the app instead of returning a Vercel 404.
+
 Add an environment variable for Production (and Preview if you test previews):
 
 ```
