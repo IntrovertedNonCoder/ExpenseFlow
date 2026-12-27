@@ -281,3 +281,37 @@ export async function deleteTransaction(token, id) {
     }
   })
 }
+
+export async function getGmailStatus(token) {
+  return request('/gmail/status', {
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  })
+}
+
+export async function connectGmail(token) {
+  return request('/gmail/connect', {
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  })
+}
+
+export async function syncGmail(token) {
+  return request('/gmail/sync', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  })
+}
+
+export async function disconnectGmail(token) {
+  return request('/gmail/disconnect', {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  })
+}

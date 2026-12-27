@@ -14,6 +14,7 @@ import Transactions from './pages/Transactions'
 import Categories from './pages/Categories'
 import Budgets from './pages/Budgets'
 import TransactionDetail from './pages/TransactionDetail'
+import Gmail from './pages/Gmail'
 
 const STORAGE_KEY = 'expenseflow_user'
 
@@ -80,6 +81,7 @@ function AuthenticatedShell({ user, onLogout }) {
           element={<Categories token={user.token} />}
         />
         <Route path="/budgets" element={<Budgets token={user.token} />} />
+        <Route path="/gmail" element={<Gmail token={user.token} />} />
       </Routes>
     </>
   )

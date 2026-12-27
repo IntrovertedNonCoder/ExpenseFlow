@@ -41,6 +41,7 @@ The project follows a layered architecture using Spring Boot, Spring Data JPA, a
   - **Transactions** — full list with global search, filters, pagination, add/edit/delete, bulk delete via checkboxes, CSV export of the filtered view, and a detail page for each transaction.
   - **Categories** — manage categories in a table view.
   - **Budgets** — set and manage monthly budgets, with per-budget progress bars and over-budget / near-limit warnings.
+  - **Gmail** — connect a Google account, sync recent transaction emails, and see import counts; manual Sync plus optional scheduled sync.
 - Multi-currency: each transaction stores its own currency code (INR by default, also USD, EUR, GBP, JPY, AED, CAD, AUD, SGD), rendered with locale-aware formatting.
 - Responsive layout with a sticky navigation bar and logout.
 - Loading and empty states.
@@ -63,6 +64,13 @@ The project follows a layered architecture using Spring Boot, Spring Data JPA, a
 - Track spending against budget limits.
 - View budget progress with a status (on track, near limit, exceeded) for each budget.
 - Manage budgets independently for each user.
+
+### Gmail Integration (Backend and Frontend)
+- OAuth 2.0 connection with Google using the `gmail.readonly` scope only.
+- OAuth state validation, encrypted refresh-token storage (AES-GCM), and token refresh.
+- Sync recent messages matching a Gmail query (`newer_than:7d` by default), parse amount, currency, date, type, and category hints.
+- Deduplicate by Gmail message ID, auto-create/reuse per-user categories "Email Import"/"Email Income", and report scanned/added/skipped/duplicate/error counts.
+- Disconnect revokes the token and removes stored imports.
 
 ### Dashboard Analytics (Backend)
 - Financial summary.
@@ -119,6 +127,7 @@ Each layer has a separate responsibility:
 | `/transactions/:id` | Transaction Detail | Details for a single transaction |
 | `/categories` | Categories | Manage categories |
 | `/budgets` | Budgets | Manage budgets |
+| `/gmail` | Gmail | Connect Gmail, sync transaction emails, view import results |
 
 ## API Endpoints
 
@@ -142,12 +151,17 @@ All endpoints except authentication require a valid JWT (except where noted).
 | PUT | `/api/budgets/{id}` | Update a budget |
 | DELETE | `/api/budgets/{id}` | Delete a budget |
 | GET | `/api/budgets/progress` | Retrieve budget progress |
+| GET | `/api/gmail/status` | Check whether Gmail is connected |
+| GET | `/api/gmail/connect` | Start Gmail OAuth (returns the Google consent URL) |
+| GET | `/api/gmail/callback` | Google OAuth callback (public) |
+| POST | `/api/gmail/sync` | Import matching transaction emails |
+| DELETE | `/api/gmail/disconnect` | Revoke tokens and remove stored imports |
+| GET | `/api/health` | Health check (public) |
 | GET | `/api/dashboard/summary` | Dashboard summary (month/year) |
 | GET | `/api/dashboard/category-expenses` | Category-wise expenses |
 | GET | `/api/dashboard/recent-transactions` | Recent transactions |
 | GET | `/api/dashboard/trend` | Monthly income/expense trend (year) |
 | GET | `/api/dashboard/report` | Download the monthly CSV report (month/year) |
-| GET | `/api/health` | Health check (public) |
 
 ## Getting Started
 
@@ -174,6 +188,39 @@ CORS_ORIGINS=https://your-frontend-url
 - `.env` is local-only and gitignored. On a deployed host, set these in the host's environment/dashboard instead.
 
 The frontend reads `VITE_API_URL` at **build time**. In local development you can leave it blank so the Vite dev proxy (`/api` -> `http://localhost:8080`) is used. For production, set it to the backend base URL **including `/api` and with no trailing slash** (e.g. `https://api.example.com/api`). Because it is baked into the bundle, changing it requires a rebuild/redeploy.
+
+#### Gmail setup (optional)
+
+Gmail import requires a Google OAuth client. In Google Cloud Console:
+
+1. Create/select a project and enable the **Gmail API**.
+2. Configure the OAuth consent screen (External is fine for personal use; add your test user if in Testing).
+3. Create an **OAuth client ID** of type **Web application**.
+4. Add the authorized redirect URI exactly as the backend will receive it:
+   `https://your-backend/api/gmail/callback`
+   (for local development: `http://localhost:8080/api/gmail/callback`).
+5. Set these backend environment variables:
+
+```env
+GMAIL_CLIENT_ID=...
+GMAIL_CLIENT_SECRET=...
+GMAIL_REDIRECT_URI=https://your-backend/api/gmail/callback
+FRONTEND_URL=https://your-frontend-url
+```
+
+Optional Gmail settings:
+
+```env
+GMAIL_SYNC_QUERY=newer_than:7d
+GMAIL_MAX_RESULTS=20
+GMAIL_AUTO_SYNC=true
+GMAIL_AUTO_SYNC_INTERVAL_MS=21600000
+```
+
+- The app requests only the `gmail.readonly` scope and stores refresh tokens encrypted with AES-GCM.
+- `FRONTEND_URL` is where the OAuth callback redirects after connect/disconnect (e.g. the Vercel frontend origin, no `/api`).
+- Gmail import is manual from the `/gmail` page. The optional scheduled sync uses Spring `@Scheduled`; it only runs reliably on a long-running backend (Render/Fly/Railway with the `Dockerfile`), not on Vercel serverless. On Vercel, use **Sync now**.
+- If `/api/gmail/connect` returns 503, the Gmail OAuth environment variables are missing or incomplete on the backend.
 
 ### Deploying the frontend and backend separately
 

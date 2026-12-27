@@ -14,6 +14,18 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(GmailNotConfiguredException.class)
+    public ResponseEntity<Map<String, Object>> handleGmailNotConfigured(
+            GmailNotConfiguredException ex) {
+
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(Map.of(
+                    "status", 503,
+                    "error", "Service Unavailable",
+                    "message", ex.getMessage()
+                ));
+    }
+
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<Map<String, Object>> handleNotFound(
             ResourceNotFoundException ex) {

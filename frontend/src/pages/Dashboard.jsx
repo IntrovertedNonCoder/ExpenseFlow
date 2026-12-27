@@ -7,9 +7,9 @@ import {downloadMonthlyReport,getDashboardSummary,getCategoryExpenses,getMonthly
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December']
 
 const SLICE_COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17']
+const GRID_COLOR = 'currentColor'
 const OTHER_COLOR = '#9ca3af'
-const GRID_COLOR = '#e7e7e7'
-const TICK_COLOR = '#666666'
+const TICK_COLOR = 'currentColor'
 const COMPACT = new Intl.NumberFormat('en-IN', { notation: 'compact' })
 
 function Dashboard({ token }) {
@@ -286,7 +286,7 @@ function Dashboard({ token }) {
             ) : (
               <ResponsiveContainer width="100%" height={280}>
                 <LineChart data={trendData} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
-                  <CartesianGrid stroke={GRID_COLOR} vertical={false} />
+                  <CartesianGrid stroke={GRID_COLOR} strokeOpacity={0.2} vertical={false} />
                   <XAxis
                     dataKey="label"
                     tickFormatter={(label) => label.slice(0, 3)}

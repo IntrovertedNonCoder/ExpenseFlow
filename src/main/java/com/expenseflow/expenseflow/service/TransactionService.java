@@ -89,6 +89,24 @@ public class TransactionService {
         return toResponse(repository.save(transaction));
     }
 
+    public TransactionResponse addTransactionForUser(Long userId, TransactionRequest request) {
+        Category category = getOwnedCategory(request.categoryId(), userId, request.type());
+
+        Transaction transaction = new Transaction();
+        transaction.setTitle(request.title());
+        transaction.setAmount(request.amount());
+        transaction.setCurrency(normalizeCurrency(request.currency()));
+        transaction.setCategory(category);
+        transaction.setType(request.type());
+        transaction.setDate(request.date());
+
+        User user = new User();
+        user.setId(userId);
+        transaction.setUser(user);
+
+        return toResponse(repository.save(transaction));
+    }
+
     public List<TransactionResponse> getAllTransactions() {
         Long userId = currentUserService.getCurrentUserId();
 

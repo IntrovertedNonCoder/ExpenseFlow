@@ -1,1 +1,140 @@
 @import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+html {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  background-color: #f3f4f6;
+  color: #111827;
+}
+
+html.dark body {
+  background-color: #111827;
+  color: #e5e7eb;
+}
+
+html.dark .bg-white {
+  background-color: #1f2937;
+}
+
+html.dark .bg-gray-50 {
+  background-color: #374151;
+}
+
+html.dark .bg-gray-100 {
+  background-color: #111827;
+}
+
+html.dark .bg-gray-200 {
+  background-color: #374151;
+}
+
+html.dark .text-gray-900 {
+  color: #f3f4f6;
+}
+
+html.dark .text-gray-700 {
+  color: #e5e7eb;
+}
+
+html.dark .text-gray-600 {
+  color: #d1d5db;
+}
+
+html.dark .text-gray-500,
+html.dark .text-gray-400 {
+  color: #9ca3af;
+}
+
+html.dark .text-blue-600 {
+  color: #60a5fa;
+}
+
+html.dark .text-green-600 {
+  color: #34d399;
+}
+
+html.dark .text-red-600 {
+  color: #f87171;
+}
+
+html.dark .text-red-700 {
+  color: #fca5a5;
+}
+
+html.dark .text-green-700 {
+  color: #86efac;
+}
+
+html.dark .text-amber-600 {
+  color: #fbbf24;
+}
+
+html.dark .text-amber-700 {
+  color: #fcd34d;
+}
+
+html.dark .border-gray-100,
+html.dark .border-gray-200,
+html.dark .border-gray-300 {
+  border-color: #4b5563;
+}
+
+html.dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
+  border-top-color: #4b5563;
+}
+
+html.dark .bg-red-50 {
+  background-color: #450a0a;
+}
+
+html.dark .bg-red-100 {
+  background-color: #450a0a;
+}
+
+html.dark .bg-green-50 {
+  background-color: #052e16;
+}
+
+html.dark .bg-green-100 {
+  background-color: #14532d;
+}
+
+html.dark .border-red-200 {
+  border-color: #7f1d1d;
+}
+
+html.dark .bg-amber-50 {
+  background-color: #451a03;
+}
+
+html.dark .border-amber-200 {
+  border-color: #92400e;
+}
+
+html.dark input,
+html.dark select {
+  background-color: #1f2937;
+  color: #f3f4f6;
+  border-color: #4b5563;
+}
+
+html.dark input::placeholder,
+html.dark select::placeholder {
+  color: #9ca3af;
+}
+
+html.dark .hover\:bg-gray-100:hover {
+  background-color: #374151;
+}
+
+html.dark .hover\:bg-gray-300:hover {
+  background-color: #4b5563;
+}
