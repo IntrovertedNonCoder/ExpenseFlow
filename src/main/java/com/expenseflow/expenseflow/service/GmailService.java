@@ -224,6 +224,9 @@ public class GmailService {
     }
 
     public void resetImports(Long userId) {
+        if (userId == null) {
+            throw new IllegalArgumentException("Unable to determine current user.");
+        }
         importRepository.deleteByUserId(userId);
     }
 
