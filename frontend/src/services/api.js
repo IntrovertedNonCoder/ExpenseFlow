@@ -315,3 +315,12 @@ export async function disconnectGmail(token) {
     }
   })
 }
+
+export async function resetGmailImports(token) {
+  return request('/gmail/imports/reset', {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  })
+}

@@ -69,6 +69,11 @@ public class GmailController {
         gmailService.disconnect(currentUserId());
     }
 
+    @DeleteMapping("/api/gmail/imports/reset")
+    public void resetImports() {
+        gmailService.resetImports(currentUserId());
+    }
+
     private Long currentUserId() {
         Jwt jwt = (Jwt) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         return jwt.getClaim("userId");

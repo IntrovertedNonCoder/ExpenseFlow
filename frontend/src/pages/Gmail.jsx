@@ -3,13 +3,15 @@ import {
   getGmailStatus,
   connectGmail,
   syncGmail,
-  disconnectGmail
+  disconnectGmail,
+  resetGmailImports
 } from '../services/api'
 
 function Gmail({ token }) {
   const [status, setStatus] = useState(null)
   const [loading, setLoading] = useState(true)
   const [syncing, setSyncing] = useState(false)
+  const [resetting, setResetting] = useState(false)
   const [result, setResult] = useState(null)
   const [error, setError] = useState(() => {
     const params = new URLSearchParams(window.location.search)
@@ -78,6 +80,21 @@ function Gmail({ token }) {
       setNotice('')
     } catch (err) {
       setError(err.message)
+    }
+  }
+
+  async function handleReset() {
+    if (!window.confirm('Clear Gmail import history? This lets you re-import the same emails as new transactions.')) return
+    setError('')
+    setResetting(true)
+    try {
+      await resetGmailImports(token)
+      setResult(null)
+      setNotice('Import history cleared. Click Sync now to re-import emails.')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setResetting(false)
     }
   }
 
@@ -155,6 +172,14 @@ function Gmail({ token }) {
                     className="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 transition text-sm font-medium disabled:opacity-60"
                   >
                     {syncing ? 'Syncing...' : 'Sync now'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    disabled={resetting}
+                    className="px-5 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 transition text-sm font-medium dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700 disabled:opacity-60"
+                  >
+                    {resetting ? 'Resetting...' : 'Reset import history'}
                   </button>
                   <button
                     type="button"

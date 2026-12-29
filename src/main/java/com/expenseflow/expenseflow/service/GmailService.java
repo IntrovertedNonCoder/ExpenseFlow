@@ -223,6 +223,10 @@ public class GmailService {
         connectionRepository.delete(connection);
     }
 
+    public void resetImports(Long userId) {
+        importRepository.deleteByUserId(userId);
+    }
+
     private void ensureConfigured() {
         if (clientId.isBlank() || clientSecret.isBlank() || redirectUri.isBlank()) {
             throw new GmailNotConfiguredException(
