@@ -214,10 +214,7 @@ public class GmailParser {
         if (INCOME_WORDS.stream().anyMatch(cleaned::contains)) {
             return TransactionType.INCOME;
         }
-        if (EXPENSE_WORDS.stream().anyMatch(cleaned::contains)) {
-            return TransactionType.EXPENSE;
-        }
-        return null;
+        return TransactionType.EXPENSE;
     }
 
     private String detectCurrency(String text) {

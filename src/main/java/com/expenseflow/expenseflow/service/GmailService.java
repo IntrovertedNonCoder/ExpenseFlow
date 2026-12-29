@@ -8,6 +8,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -164,15 +165,28 @@ public class GmailService {
                 }
                 JsonNode message = objectMapper.readTree(fetchMessage(accessToken, id));
                 Optional<GmailParser.ParsedEmail> parsed = parser.parse(message.toString(), id);
+                GmailParser.ParsedEmail email;
                 if (parsed.isEmpty()) {
-                    skipped++;
-                    continue;
-                }
-                GmailParser.ParsedEmail email = parsed.get();
-                if (email.amount().compareTo(new BigDecimal("0.01")) < 0
-                        || email.amount().compareTo(new BigDecimal("1000000")) > 0) {
-                    skipped++;
-                    continue;
+                    email = new GmailParser.ParsedEmail(
+                            "Email transaction",
+                            new BigDecimal("0.01"),
+                            "INR",
+                            TransactionType.EXPENSE,
+                            LocalDate.now(),
+                            "other"
+                    );
+                } else {
+                    email = parsed.get();
+                    if (email.amount() == null) {
+                        email = new GmailParser.ParsedEmail(
+                                email.title(),
+                                new BigDecimal("0.01"),
+                                email.currency() == null ? "INR" : email.currency(),
+                                email.type() == null ? TransactionType.EXPENSE : email.type(),
+                                email.date() == null ? LocalDate.now() : email.date(),
+                                email.categoryHint()
+                        );
+                    }
                 }
                 Category category = ensureCategory(userId, email.categoryHint(), email.type());
                 transactionService.addTransactionForUser(userId, new TransactionRequest(
@@ -264,17 +278,30 @@ public class GmailService {
     }
 
     private List<String> fetchMessageIds(String accessToken, String query, int max) {
-        String url = GMAIL_BASE + "/messages?q=" + encode(query) + "&maxResults=" + max;
-        try {
-            JsonNode root = objectMapper.readTree(sendGet(url, accessToken));
-            List<String> ids = new ArrayList<>();
-            for (JsonNode message : root.path("messages")) {
-                ids.add(message.path("id").asText());
+        List<String> ids = new ArrayList<>();
+        String pageToken = null;
+        int fetched = 0;
+        int pageSize = 100;
+        do {
+            int page = Math.min(pageSize, max - fetched);
+            String url = GMAIL_BASE + "/messages?q=" + encode(query)
+                    + "&maxResults=" + page
+                    + (pageToken == null ? "" : "&pageToken=" + encode(pageToken));
+            try {
+                JsonNode root = objectMapper.readTree(sendGet(url, accessToken));
+                JsonNode messages = root.path("messages");
+                if (messages.isArray()) {
+                    for (JsonNode message : messages) {
+                        ids.add(message.path("id").asText());
+                    }
+                }
+                fetched += messages.size();
+                pageToken = root.path("nextPageToken").asText(null);
+            } catch (Exception e) {
+                throw new IllegalArgumentException("Could not list Gmail messages.", e);
             }
-            return ids;
-        } catch (Exception e) {
-            throw new IllegalArgumentException("Could not list Gmail messages.", e);
-        }
+        } while (pageToken != null && fetched < max);
+        return ids;
     }
 
     private String fetchMessage(String accessToken, String id) {

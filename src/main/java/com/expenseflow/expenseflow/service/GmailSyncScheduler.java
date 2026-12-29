@@ -17,16 +17,19 @@ public class GmailSyncScheduler {
     private final GmailService gmailService;
     private final GmailConnectionRepository connectionRepository;
     private final boolean enabled;
+    private final String cron;
 
     public GmailSyncScheduler(GmailService gmailService,
-                             GmailConnectionRepository connectionRepository,
-                             @Value("${gmail.auto-sync-enabled:true}") boolean enabled) {
+                              GmailConnectionRepository connectionRepository,
+                              @Value("${gmail.auto-sync-enabled:true}") boolean enabled,
+                              @Value("${gmail.auto-sync-cron:0 0 * * *}") String cron) {
         this.gmailService = gmailService;
         this.connectionRepository = connectionRepository;
         this.enabled = enabled;
+        this.cron = cron;
     }
 
-    @Scheduled(fixedDelayString = "${gmail.auto-sync-interval-ms:21600000}")
+    @Scheduled(cron = "${gmail.auto-sync-cron:0 0 * * *}")
     public void syncAll() {
         if (!enabled) {
             return;
