@@ -29,7 +29,7 @@ public class GmailSyncScheduler {
         this.cron = cron;
     }
 
-    @Scheduled(cron = "${gmail.auto-sync-cron:0 0 * * *}")
+    @Scheduled(cron = "${gmail.auto-sync-cron:0 0 0 * * *}")
     public void syncAll() {
         if (!enabled) {
             return;
