@@ -12,7 +12,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -188,7 +187,7 @@ public class GmailService {
                         );
                     }
                 }
-                Category category = ensureCategory(userId, email.categoryHint(), email.type());
+                Category category = getDefaultCategory(userId, email.type());
                 transactionService.addTransactionForUser(userId, new TransactionRequest(
                         email.title(),
                         email.amount(),
@@ -308,40 +307,15 @@ public class GmailService {
         return sendGet(GMAIL_BASE + "/messages/" + id + "?format=full", accessToken);
     }
 
-    private Category ensureCategory(Long userId, String hint, TransactionType type) {
+    private Category getDefaultCategory(Long userId, TransactionType type) {
         List<Category> categories = categoryRepository.findAllByUserId(userId);
-        String defaultName = type == TransactionType.INCOME ? "Email Income" : "Email Import";
-        String preferred = switch (hint == null ? "other" : hint) {
-            case "food" -> "Food";
-            case "groceries" -> "Groceries";
-            case "transport" -> "Transport";
-            case "bills" -> "Bills";
-            case "shopping" -> "Shopping";
-            case "entertainment" -> "Entertainment";
-            case "health" -> "Health";
-            case "rent" -> "Rent";
-            case "income" -> "Income";
-            default -> defaultName;
-        };
-        String key = "other".equals(hint) ? "email" : hint;
-
         for (Category category : categories) {
-            if (category.getType() != type) {
-                continue;
-            }
-            String name = category.getName() == null ? "" : category.getName().toLowerCase(Locale.ROOT);
-            if (name.equals(preferred.toLowerCase(Locale.ROOT)) || name.contains(key)) {
+            if (category.getType() == type) {
                 return category;
             }
         }
-        for (Category category : categories) {
-            if (category.getType() == type && defaultName.equalsIgnoreCase(category.getName())) {
-                return category;
-            }
-        }
-
         Category category = new Category();
-        category.setName(preferred);
+        category.setName(type == TransactionType.INCOME ? "Income" : "Expenses");
         category.setType(type);
         User user = new User();
         user.setId(userId);
